@@ -74,12 +74,15 @@ input:not([type=file]){display:block;width:100%;border:1.5px solid #d9bfb0;borde
 <input type="file" id="file" accept=".json,application/json" hidden>
 <script>
 // الأسماء اللي بشوفها الكل. الصفوف والتلفونات بتنفتح من ملف الأعضاء وبتضل على الجهاز، ما تكتبوها هون
-const START=[{n:'حسني',r:'مشرف البرمجة'},{n:'باسل',r:'مصمم 3D',o:'تصليح أشياء معيّنة'},{n:'حمزة',r:'مبرمج'},{n:'إبراهيم',r:'مبرمج'},{n:'محمود',r:'مصمم 3D'},{n:'يزن',r:'خبير سوفت وير وهارد وير'}];
+const START=[{n:'حسني مثقال شحروري',r:'مشرف البرمجة'},{n:'باسل مصاروة',r:'مصمم 3D',o:'تصليح أشياء معيّنة'},{n:'حمزه حاج يحيى',r:'مبرمج'},{n:'إبراهيم ابو مطير',r:'مبرمج'},{n:'محمود عازم',r:'مصمم 3D'},{n:'يزن بلعوم',r:'خبير سوفت وير وهارد وير'}];
 const $=i=>document.getElementById(i),KEY='startcup-members-page',F=['n','c','r','p','o'];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const clean=m=>{const x={};for(const k of F)x[k]=typeof m?.[k]==='string'?m[k].trim().slice(0,120):'';return x};
+const first=s=>s.trim().split(/\s+/)[0].replace(/[أإآ]/g,'ا').replace(/ة$/,'ه');
 let S={org:'',mem:START.map(clean)},cur=-1;
 try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&Array.isArray(o.mem))S={org:String(o.org||''),mem:o.mem.map(clean)}}catch(e){}
+// اللي محفوظ عنده الاسم الأول بس: بنكمّله
+for(const m of S.mem)if(m.n&&!m.n.includes(' ')){const x=START.find(y=>first(y.n)===first(m.n));if(x)m.n=x.n}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){$('msg').textContent='المتصفح ما حفظ. نزّلوا ملف الأعضاء عشان ما يضيع'}draw()}
 function draw(){$('org').hidden=!S.org;$('org').textContent=S.org;
  $('list').innerHTML=S.mem.map((m,i)=>`<li><div class="cls">${m.c?`<small>الصف</small>${esc(m.c)}`:`<b>${i+1}</b>`}</div><div class="card"><div class="top"><strong>${esc(m.n)}</strong><span class="tag">عضو ${i+1}</span><button class="edit" data-i="${i}" aria-label="عدّل ${esc(m.n)}">عدّل</button></div>${m.r||m.p?`<div class="info">${m.r?`<span><b>الوظيفة:</b> ${esc(m.r)}</span>`:''}${m.p?`<span><b>رقم الهاتف:</b> <a dir="ltr" href="tel:${esc(m.p.replace(/[^+\d]/g,''))}">${esc(m.p)}</a></span>`:''}</div>`:''}${m.o?`<p class="note"><b>ملاحظات أخرى:</b> ${esc(m.o)}</p>`:''}</div></li>`).join('')}
@@ -89,7 +92,6 @@ $('list').onclick=e=>{const b=e.target.closest('.edit');if(b)edit(+b.dataset.i)}
 $('dlg').firstElementChild.onsubmit=()=>{const m=clean(Object.fromEntries(F.map(k=>[k,$('f-'+k).value])));if(!m.n)m.n='عضو جديد';if(cur<0)S.mem.push(m);else S.mem[cur]=m;save()};
 $('del').onclick=()=>{if(confirm('نحذف '+S.mem[cur].n+'؟')){S.mem.splice(cur,1);$('dlg').close();save()}};
 $('open').onclick=()=>$('file').click();
-const first=s=>s.trim().split(/\s+/)[0].replace(/[أإآ]/g,'ا').replace(/ة$/,'ه');
 $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let o;try{o=JSON.parse(await f.text())}catch(x){}
  if(!o||!Array.isArray(o.mem))return $('msg').textContent='هاد مش ملف أعضاء';
  if(typeof o.org==='string'&&o.org)S.org=o.org.slice(0,120);const used=new Set();
