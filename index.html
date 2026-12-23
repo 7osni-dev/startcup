@@ -11,7 +11,7 @@
 *{box-sizing:border-box;margin:0}
 body{font:16px/1.7 Arial,"Segoe UI",Tahoma,sans-serif;color:var(--ink);background:var(--page);padding:36px 20px 60px}
 main{max-width:820px;margin:auto}
-button,input{font:inherit;color:inherit}
+button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
 :focus-visible{outline:3px solid var(--v2);outline-offset:2px}
 header{display:flex;justify-content:space-between;align-items:center;gap:16px;border-bottom:3px solid var(--v);padding-bottom:16px}
@@ -31,7 +31,7 @@ li{display:grid;grid-template-columns:84px minmax(0,1fr);gap:20px;align-items:ce
 .tag{background:var(--soft);color:var(--v2);border-radius:20px;padding:1px 14px;font-size:13px;font-weight:700;white-space:nowrap}
 .edit{color:var(--v2);font-size:14px;text-decoration:underline;text-underline-offset:3px;padding:6px}
 .info{border-top:1px dashed #dcc3b4;margin-top:10px;padding-top:10px;display:flex;flex-wrap:wrap;gap:2px 26px}
-.info b,.note b{color:var(--v2)}.info a{color:inherit;font-weight:700;text-decoration:none}
+.txt{margin:8px 0 0;overflow-wrap:anywhere;white-space:pre-line}.info b,.note b,.txt b{color:var(--v2)}.info a{color:inherit;font-weight:700;text-decoration:none}
 .note{background:#fdf6f0;border:1px solid var(--line);border-radius:8px;padding:6px 14px;margin-top:10px}
 .btn{background:var(--v);color:#fff;font-weight:700;border-radius:10px;padding:10px 24px}
 .btn:hover{background:var(--v2)}
@@ -43,7 +43,7 @@ dialog::backdrop{background:#2a0f0580}
 dialog h3{font-size:22px;color:var(--v2)}
 label{display:block;font-weight:700;margin-top:12px}
 label span{font-weight:400;color:#785848}
-input:not([type=file]){display:block;width:100%;border:1.5px solid #d9bfb0;border-radius:9px;padding:9px 12px;margin-top:4px;background:#fff}
+input:not([type=file]),textarea{resize:vertical;display:block;width:100%;border:1.5px solid #d9bfb0;border-radius:9px;padding:9px 12px;margin-top:4px;background:#fff}
 .acts{display:flex;gap:10px;align-items:center;margin-top:20px;flex-wrap:wrap}
 #msg{text-align:center;margin-top:12px;color:#785848;min-height:1.7em}
 @media(max-width:560px){body{padding:22px 14px 50px}li{grid-template-columns:64px minmax(0,1fr);gap:12px}.cls{width:64px;height:64px;font-size:13px}.stamp{width:74px;height:74px;font-size:13px}.card{padding:12px 14px}}
@@ -66,7 +66,9 @@ input:not([type=file]){display:block;width:100%;border:1.5px solid #d9bfb0;borde
   <h3 id="dt"></h3>
   <label>الاسم<input id="f-n" maxlength="60" autocomplete="off"></label>
   <label>الصف <span>(اختياري)</span><input id="f-c" maxlength="20" autocomplete="off"></label>
-  <label>الوظيفة <span>(اختياري)</span><input id="f-r" maxlength="60" autocomplete="off"></label>
+  <label>وصف عنه <span>(اختياري)</span><textarea id="f-d" rows="2" maxlength="300" placeholder="مثلًا: شاطر بالرسم وبحب الروبوتات"></textarea></label>
+  <label>إيش بده يبقى <span>(اختياري)</span><input id="f-w" maxlength="100" autocomplete="off" placeholder="مثلًا: مهندس"></label>
+  <label>الوظيفة بالفريق <span>(اختياري)</span><input id="f-r" maxlength="60" autocomplete="off"></label>
   <label>رقم الهاتف <span>(اختياري)</span><input id="f-p" type="tel" dir="ltr" maxlength="24" autocomplete="off"></label>
   <label>ملاحظات أخرى <span>(اختياري)</span><input id="f-o" maxlength="120" autocomplete="off"></label>
   <div class="acts"><button class="btn" id="ok" type="submit">احفظ</button><button class="ghost" type="button" id="no">إلغاء</button><button class="ghost" type="button" id="del">احذف العضو</button></div>
@@ -75,9 +77,9 @@ input:not([type=file]){display:block;width:100%;border:1.5px solid #d9bfb0;borde
 <script>
 // هاي القائمة بشوفها كل الناس. التلفونات ما بتنكتب هون، بتنحفظ على الجهاز بس
 const START=[['حسني شحروري','تاسع (ه)','مشرف البرمجة'],['باسل مصاروة','ثامن (و)','مصمم 3D','تصليح أشياء معيّنة'],['حمزه حاج يحيى','سابع (و)','مبرمج'],['إبراهيم ابو مطير','ثامن (ج)','مبرمج'],['محمود عازم','ثامن (ب)','مصمم 3D'],['يزن بلعوم','تاسع (و)','خبير سوفت وير وهارد وير']].map(([n,c,r,o])=>({n,c,r,o}));
-const $=i=>document.getElementById(i),KEY='startcup-members-page',F=['n','c','r','p','o'];
+const $=i=>document.getElementById(i),KEY='startcup-members-page',F=['n','c','d','w','r','p','o'];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const clean=m=>{const x={};for(const k of F)x[k]=typeof m?.[k]==='string'?m[k].trim().slice(0,120):'';return x};
+const clean=m=>{const x={};for(const k of F)x[k]=typeof m?.[k]==='string'?m[k].trim().slice(0,300):'';return x};
 const first=s=>s.trim().split(/\s+/)[0].replace(/[أإآ]/g,'ا').replace(/ة$/,'ه');
 let S={org:'',mem:START.map(clean)},cur=-1;
 try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&Array.isArray(o.mem))S={org:'',mem:o.mem.map(clean)}}catch(e){}
@@ -86,7 +88,7 @@ for(const m of S.mem)if(m.n==='حسني '+'مثقال شحروري')m.n='حسن�
 for(const m of S.mem){const x=START.find(y=>y.n===m.n||(!m.n.includes(' ')&&first(y.n)===first(m.n)));if(x){m.n=x.n;m.c=m.c||x.c;m.r=m.r||x.r;m.o=m.o||x.o||''}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){$('msg').textContent='المتصفح ما حفظ. نزّلوا ملف الأعضاء عشان ما يضيع'}draw()}
 function draw(){$('org').hidden=!S.org;$('org').textContent=S.org;
- $('list').innerHTML=S.mem.map((m,i)=>`<li><div class="cls">${m.c?`<small>الصف</small>${esc(m.c)}`:`<b>${i+1}</b>`}</div><div class="card"><div class="top"><strong>${esc(m.n)}</strong><span class="tag">عضو ${i+1}</span><button class="edit" data-i="${i}" aria-label="عدّل ${esc(m.n)}">عدّل</button></div>${m.r||m.p?`<div class="info">${m.r?`<span><b>الوظيفة:</b> ${esc(m.r)}</span>`:''}${m.p?`<span><b>رقم الهاتف:</b> <a dir="ltr" href="tel:${esc(m.p.replace(/[^+\d]/g,''))}">${esc(m.p)}</a></span>`:''}</div>`:''}${m.o?`<p class="note"><b>ملاحظات أخرى:</b> ${esc(m.o)}</p>`:''}</div></li>`).join('')}
+ $('list').innerHTML=S.mem.map((m,i)=>`<li><div class="cls">${m.c?`<small>الصف</small>${esc(m.c)}`:`<b>${i+1}</b>`}</div><div class="card"><div class="top"><strong>${esc(m.n)}</strong><span class="tag">عضو ${i+1}</span><button class="edit" data-i="${i}" aria-label="عدّل ${esc(m.n)}">عدّل</button></div>${m.r||m.p?`<div class="info">${m.r?`<span><b>الوظيفة:</b> ${esc(m.r)}</span>`:''}${m.p?`<span><b>رقم الهاتف:</b> <a dir="ltr" href="tel:${esc(m.p.replace(/[^+\d]/g,''))}">${esc(m.p)}</a></span>`:''}</div>`:''}${m.d?`<p class="txt"><b>وصف:</b> ${esc(m.d)}</p>`:''}${m.w?`<p class="txt"><b>بده يبقى:</b> ${esc(m.w)}</p>`:''}${m.o?`<p class="note"><b>ملاحظات أخرى:</b> ${esc(m.o)}</p>`:''}</div></li>`).join('')}
 function edit(i){cur=i;const m=S.mem[i]||clean({});$('dt').textContent=i<0?'عضو جديد':'عدّل العضو';$('del').hidden=i<0;for(const k of F)$('f-'+k).value=m[k];$('dlg').showModal();$('f-n').focus()}
 $('add').onclick=()=>edit(-1);$('no').onclick=()=>$('dlg').close();
 $('list').onclick=e=>{const b=e.target.closest('.edit');if(b)edit(+b.dataset.i)};
