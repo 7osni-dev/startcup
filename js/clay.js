@@ -151,7 +151,7 @@ void main(){
   k=k/(1.+.22*k);k=pow(clamp(k,0.,1.),vec3(.4545));
   col=vec4(k*al+col.rgb*(1.-al),al+col.a*(1.-al));}
  O=col;}`;
-let gl,cv,pr,U={},tex,dt2,host=null,ok=false,ready=false,raf=0,last=0,q=.75,slow=0,seen=true,lazy=false,act=0;
+let gl,cv,pr,U={},tex,dt2,host=null,ok=false,ready=false,raf=0,last=0,q=.75,seen=true,lazy=false,act=0;
 const s={a:0,b:0,m:0,c:0,n:0,k:1,yaw:0,pit:0,vy:0,vp:0,sq:0,vs:0,dent:[0,0,0,0],dv:0,down:false,px:0,py:0,hx:0,hy:0,rg:1,rgT:1,bk:0,bkT:0,t:0,z:1.3,zT:1.3,ox:0,oy:0,oxT:0,oyT:0,night:0,tw:null,drv:null,kick:0};
 const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches||document.documentElement.classList.contains('still');
 function sealTex(){const c=document.createElement('canvas');c.width=c.height=1024;const x=c.getContext('2d');
@@ -182,7 +182,7 @@ function vol(i){if(V[i])return V[i]===1?null:V[i];V[i]=1;prog3(bake(i),p=>{if(!p
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.deleteProgram(p);V[i]=t;wake();if(ready)rest()});return null}
 /* الأشكال الباقية بتجهز ورا بعض بهدوء */
 function rest(){if(V.some?.(v=>v===1))return;for(let i=0;i<13;i++)if(!V[i])return void setTimeout(()=>{if(ok&&!V[i])vol(i)},30)}
-function setup(){gen++;ready=false;V=[];const t0=performance.now();par=gl.getExtension('KHR_parallel_shader_compile');fb=gl.createFramebuffer();
+function setup(){gen++;ready=false;V=[];fen=null;L0=null;t1=0;const t0=performance.now();par=gl.getExtension('KHR_parallel_shader_compile');fb=gl.createFramebuffer();
  const fl=gl.getExtension('EXT_color_buffer_float')||gl.getExtension('EXT_color_buffer_half_float');fmt=fl?[gl.R16F,1,0]:[gl.RGB10_A2,.35,.5]; // إذا الجهاز ما بدعم أرقام عشرية: 10 بت
  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
  tex=gl.createTexture();upTex();skin();
@@ -241,21 +241,24 @@ function draw(){if(!ready)return;
  const sy=1+s.sq,sx=1/Math.sqrt(Math.max(.4,sy));gl.uniform3f(U.uSq,sx,sy,sx);gl.uniform3f(U.uCol,.455,.118,.047);
  gl.drawArrays(gl.TRIANGLES,0,3);if(!draw.f){draw.f=1;rest()}}
 function busy(){return s.down||s.tw||s.drv||Math.abs(s.vy)>.001||Math.abs(s.dent[3])>.002||Math.abs(s.sq)>.002||Math.abs(s.vs)>.01||Math.abs(s.rg-s.rgT)>.01||Math.abs(s.z-s.zT)>.004||Math.abs(s.ox-s.oxT)>.003||Math.abs(s.oy-s.oyT)>.003}
+let fen=null,bad=0,good=0,t1=0;
+/* قديش كرت الشاشة مرتاح: بنحط علامة بعد كل رسمة، وبنشوف إذا خلصت قبل الإطار الجاي */
+function gauge(real,idle){if(!t1)t1=performance.now();let g=0;
+ if(fen){const r=gl.clientWaitSync(fen.o,0,0);if(r===gl.ALREADY_SIGNALED||r===gl.CONDITION_SATISFIED){g=fen.f;gl.deleteSync(fen.o);fen=null}else{fen.f++;g=fen.f}}
+ if(performance.now()-t1<1200)return;const foc=document.hasFocus(),late=foc&&real>(idle?75:40);
+ if(g>=2||late){good=0;if(++bad>=4){bad=0;if(q>.4)q=Math.max(.4,q*(g>3||real>120?.62:.86));else lazy=true}}
+ else{bad=0;if(++good>=5){good=0;lazy=false;if(q<1)q=Math.min(1,q*1.08)}}}
 function loop(n){raf=0;if(!ready||!ok||!host||!seen||document.hidden)return;
  const rl=Math.max(0,Math.min((n-last)/1000,.4)),dt=Math.min(rl,.05),idle=!busy();
  if(idle&&n-last<30){raf=requestAnimationFrame(loop);return} // خمول: 30 إطار بكفّي
- const real=loop.p?n-loop.p:0;loop.p=n;last=n;step(dt,rl);draw();
- // الدقة بتنزل وبتطلع لحالها حسب قوة الجهاز
- if(real>0&&real<3000){const lim=idle?42:22;slow=slow?slow*.75+real*.25:real;
-  if(slow>lim*1.25&&q>.4){q=Math.max(.4,q*(slow>lim*3?.62:.87));slow=0}else if(slow<lim*.95&&q<1)q=Math.min(1,q*1.015);
-  if(q<=.41&&slow>150)lazy=true}
+ const real=loop.p?n-loop.p:0;loop.p=n;last=n;if(real)gauge(real,idle);step(dt,rl);draw();if(!fen)fen={o:gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0),f:0};gl.flush();
  // بدون حركة: بنوقف الرسم عشان البطارية. أول لمسة بترجّعه
- if(idle&&(calm()||lazy||n-act>25000)){loop.p=0;return}
+ if(idle&&(calm()||lazy||n-act>25000)&&(q>=.99||lazy||calm())){loop.p=0;return}
  raf=requestAnimationFrame(loop)}
 function wake(){if(!raf&&ready&&ok&&host){last=performance.now()-16;loop.p=0;raf=requestAnimationFrame(loop)}}
 const alive=()=>{const t=performance.now(),z=t-act>25000;act=t;if(z||!raf)wake()};
 return{
- ID,get el(){return cv},get ok(){return ok},get ready(){return ready},has:i=>!!V[i]&&V[i]!==1,s,
+ ID,get q(){return q},get el(){return cv},get ok(){return ok},get ready(){return ready},has:i=>!!V[i]&&V[i]!==1,s,
  init,wake,draw,step,
  mount(el,o={}){if(!cv&&!init())return false;const nw=host!==el;if(nw){host=el;el.append(cv)}s.zT=o.zoom??1.3;s.oxT=o.x??0;s.oyT=o.y??0;if(nw||o.snap){s.z=s.zT;s.ox=s.oxT;s.oy=s.oyT}s.drv=o.drive||null;wake();return true},
  to(n,d=1){const i=ID[n]??0;if(s.drv){if(s.n>.5)s.a=s.b=s.c;else if(s.m>.5)s.a=s.b;s.m=s.n=0;s.k=1}s.drv=null;if((s.tw?s.b:s.a)===i)return;if(s.m>.5){s.a=s.b}s.b=i;s.m=0;s.tw={t:0,d:calm()?.01:d};wake()},
