@@ -71,7 +71,7 @@ input:not([type=file]){display:block;width:100%;border:1.5px solid #d9bfb0;borde
 <input type="file" id="file" accept=".json,application/json" hidden>
 <script>
 // هاي القائمة بشوفها كل الناس: اسم وصف بس، بدون تلفونات
-const START=[['حسني مثقال شحروري','تاسع (ه)'],['باسل مصاروة','ثامن (و)'],['حمزه حاج يحيى','سابع (و)'],['إبراهيم ابو مطير','ثامن (ج)'],['محمود عازم','ثامن (ب)'],['يزن بلعوم','تاسع (و)']].map(([n,c])=>({n,c}));
+const START=[['حسني شحروري','تاسع (ه)'],['باسل مصاروة','ثامن (و)'],['حمزه حاج يحيى','سابع (و)'],['إبراهيم ابو مطير','ثامن (ج)'],['محمود عازم','ثامن (ب)'],['يزن بلعوم','تاسع (و)']].map(([n,c])=>({n,c}));
 const $=i=>document.getElementById(i),KEY='startcup-members-page',F=['n','c'];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const clean=m=>{const x={};for(const k of F)x[k]=typeof m?.[k]==='string'?m[k].trim().slice(0,120):'';return x};
@@ -79,6 +79,7 @@ const first=s=>s.trim().split(/\s+/)[0].replace(/[أإآ]/g,'ا').replace(/ة$/,
 let S={org:'',mem:START.map(clean)},cur=-1;
 try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&Array.isArray(o.mem))S={org:'',mem:o.mem.map(clean)}}catch(e){}
 // اللي محفوظ عنده الاسم الأول بس: بنكمّله مع الصف
+for(const m of S.mem)if(m.n==='حسني '+'مثقال شحروري')m.n='حسني شحروري';
 for(const m of S.mem){const x=START.find(y=>y.n===m.n||(!m.n.includes(' ')&&first(y.n)===first(m.n)));if(x){m.n=x.n;m.c=m.c||x.c}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){$('msg').textContent='المتصفح ما حفظ. نزّلوا ملف الأعضاء عشان ما يضيع'}draw()}
 function draw(){$('org').hidden=!S.org;$('org').textContent=S.org;
