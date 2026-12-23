@@ -1,6 +1,7 @@
 const $=s=>document.querySelector(s),KEY='startcup-v1';
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const blank=()=>({a:{},skip:{},pass:{},pick:[],lists:{},checks:{},survey:Array.from({length:5},()=>({})),final:{},team:{},d:{},name:'',img:''});
+const blank=()=>({a:{},skip:{},pass:{},pick:[],lists:{},checks:{},survey:Array.from({length:5},()=>({})),final:{},team:{},d:{},name:'',img:'',mem:[]});
+let aiOn=false,busy=false,asking=false,stamped=null;
 let S=blank(),cur='start',editing=null,extra={},toastT;
 const imgs={};
 function adopt(o){ // نقبل بس الشكل اللي بنعرفه، لأن النسخة ممكن تيجي من ملف
@@ -10,6 +11,7 @@ function adopt(o){ // نقبل بس الشكل اللي بنعرفه، لأن ا
  b.pick=(Array.isArray(o.pick)?o.pick:[]).filter(x=>AIQ.some(q=>q[0]===x)).slice(0,4);
  for(const[k,v]of Object.entries(obj(o.lists)))if(Array.isArray(v))b.lists[k]=v.map(x=>({t:str(x&&x.t),s:x&&x.s?1:0})).filter(x=>x.t);
  if(Array.isArray(o.survey)&&o.survey.length)b.survey=o.survey.slice(0,40).map(p=>({a:str(p&&p.a),b:str(p&&p.b),c:str(p&&p.c)}));
+ b.mem=(Array.isArray(o.mem)?o.mem:[]).slice(0,7).map(m=>({n:str(m&&m.n),c:str(m&&m.c),p:str(m&&m.p)}));
  b.name=str(o.name);b.img=/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(str(o.img))?o.img:'';
  return b}
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s)S=adopt(s)}catch(e){}
@@ -34,7 +36,7 @@ function flow(t){ // بترجع الرسائل لحد أول وقفة
  for(let i=0;i<t.steps.length;i++){const s=t.steps[i],id=t.id+i;
   if(s.ask){if(!live(s))continue;
    out.push({k:id,c:'m ask',h:esc(s.q)+(s.h?`<small>${esc(s.h)}</small>`:'')});
-   if(S.a[s.ask])out.push({k:id+'a',c:'m me',h:esc(S.a[s.ask])+`<button class="ed" data-edit="${s.ask}">عدّل</button>`});
+   if(S.a[s.ask])out.push({k:id+'a',c:'m me',h:esc(S.a[s.ask])+`<span class="eds"><button class="ed" data-edit="${s.ask}">عدّل</button>${aiOn?`<button class="ed" data-rate="${s.ask}">خلّي الـ AI يقيّمه</button>`:''}</span>`});
    else if(S.skip[s.ask])out.push({k:id+'s',c:'skip',h:`تركناه لبعدين. <button data-unskip="${s.ask}">جاوب هلأ</button>`});
    else{stop=s;break}
   }else if(s.n){if(S.pass[id])out.push({k:id,c:'m me',h:esc(s.n)});else{stop={n:s.n,id};break}}
@@ -58,35 +60,54 @@ function draw(jump){
  let c='';
  if(editing)c='<button data-act="cancel">إلغاء التعديل</button>';
  else if(stop?.n)c=`<button class="go" data-act="next">${esc(stop.n)}</button>`;
- else if(stop?.ask)c='<button data-act="skip">نتركه لبعدين</button>';
+ else if(stop?.ask)c=asking?'<button data-act="noq">رجوع للسؤال</button>':'<button data-act="skip">نتركه لبعدين</button><button data-act="q">عندي سؤال</button>';
  else if(stop?.end)c=`<button class="go" data-th="${stop.end}">المحادثة الجاي: ${th(stop.end).t}</button>`;
  $('#chips').innerHTML=c;
- $('#box').placeholder=editing?'عدّل الجواب':stop?.ask?'اكتب جوابكم هون':stop?.wait||'اسأل عن أي إشي بالبطولة';
+ $('#box').placeholder=editing?'عدّل الجواب':stop?.ask&&!asking?'اكتب جوابكم هون':stop?.wait||(aiOn?'اسأل الـ AI عن المشروع أو البطولة':'اسأل عن أي إشي بالبطولة');
  list();sheet()}
 function list(){
  $('#threads').innerHTML=T.map(t=>{const q=asks(t),n=q.filter(s=>S.a[s.ask]).length,tot=t.id==='skill'?4:q.length;
-  return `<li class="${t.id===cur?'on':''}"><button data-th="${t.id}"${t.id===cur?' aria-current="true"':''}><span class="av"><svg viewBox="0 0 24 24" aria-hidden="true">${t.ic}</svg></span><b>${t.t}</b>${tot?`<i class="${n===tot?'ok':''}" title="أسئلة مجاوبة">${n} من ${tot}</i>`:'<span></span>'}<small>${t.s}</small></button></li>`}).join('');
+  return `<li class="${t.id===cur?'on':''}"><button data-th="${t.id}"${t.id===cur?' aria-current="true"':''}><span class="av" style="--p:${tot?n/tot*100:0}%"><svg viewBox="0 0 24 24" aria-hidden="true">${t.ic}</svg></span><span class="tc"><b>${t.t}</b>${tot?`<i class="${n===tot?'ok':''}" title="أسئلة مجاوبة">${n} من ${tot}</i>`:'<span></span>'}<small>${t.s}</small></span></button></li>`}).join('');
  $('#fileprog').textContent=`${FIELDS.filter(done).length} من 5 بنود جاهزة`;
  const d=Math.ceil((new Date(2027,1,15,23,59)-Date.now())/864e5);
- $('#count').textContent=d>1?`باقي ${d} يوم للتسليم، 15.2.27`:d===1?'اليوم آخر يوم للتسليم':'موعد التسليم خلص، 15.2.27'}
+ $('#count').innerHTML=d>1?`باقي <b>${d} يوم</b> للتسليم، 15.2.27`:d===1?'اليوم آخر يوم للتسليم':'موعد التسليم خلص، 15.2.27'}
 const norm=s=>s.toLowerCase().replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[^\p{L}\p{N}\s]/gu,' ');
 const toks=s=>norm(s).split(/\s+/).map(w=>w.replace(/^(وال|بال|لل|ال)/,'')).filter(w=>w.length>1);
 const STOP=new Set('شو كيف وين مين ليش هل من على في عن هو هي لازم بدنا احنا نعمل اعمل ممكن هاي هاد ما كل'.split(' '));
 function answer(q){const w=toks(q).filter(x=>!STOP.has(x));let best=null,bs=0;
  for(const e of KB){const ks=toks(e[0]);let s=0;for(const x of w)if(ks.some(k=>k===x))s+=2;else if(x.length>3&&ks.some(k=>k.length>3&&(k.startsWith(x)||x.startsWith(k))))s+=1;if(s>bs){bs=s;best=e}}
  return best}
-function say(q,keep){const e=answer(q),x=extra[cur]=extra[cur]||[],n=Date.now();
+function say(q,keep){if(aiOn)return askAI(q,keep);const e=answer(q),x=extra[cur]=extra[cur]||[],n=Date.now();
  x.push({k:'q'+n,c:'m me',h:esc(q)});
  let h=e?`<p>${e[1]}</p>${e[2]!==cur?`<p><button class="mini" data-th="${e[2]}">افتح محادثة «${th(e[2]).t}»</button></p>`:''}`
-  :'<p>ما لقيت هالإشي بعرض البطولة. أنا بجاوب بس من العرض، مش AI. جرّبوا كلمة ثانية زي «مواعيد»، «استطلاع»، أو «صورة»، أو اسألوا المعلم المرافق.</p>';
+  :'<p>ما لقيت هالإشي بعرض البطولة. أنا بجاوب بس من العرض، والـ AI مش موصول هلأ. جرّبوا كلمة ثانية زي «مواعيد»، «استطلاع»، أو «صورة»، أو اسألوا المعلم المرافق.</p>';
  if(keep)h+=`<p>إذا هاد كان جوابكم على السؤال: <button class="mini" data-keep="${esc(q)}">احفظه كجواب</button></p>`;
  x.push({k:'r'+n,c:'m',h});draw('end')}
 function setAns(k,v){S.a[k]=v;delete S.skip[k];const f=FIELDS.find(f=>f.from.includes(k));
  if(f&&f.id in S.final)toast('انحفظ. نص الملف معدّل بإيدكم، فما تغيّر');save()}
 function send(){const b=$('#box'),v=b.value.trim();if(!v)return;b.value='';grow(b);
  if(editing){const k=editing;editing=null;setAns(k,v);return draw()}
- if(pend?.ask){if(/[؟?]\s*$/.test(v))return say(v,1);setAns(pend.ask,v);extra[cur]=[];return draw(1)}
+ if(pend?.ask){if(asking){asking=false;return say(v)}if(/[؟?]\s*$/.test(v))return say(v,1);setAns(pend.ask,v);extra[cur]=[];return draw(1)}
  say(v)}
+
+/* ---------- الـ AI ---------- */
+const AI=(typeof AI_URL==='string'&&AI_URL?AI_URL:/github\.io$|^$/.test(location.hostname)?'':location.origin).replace(/\/$/,'');
+const LABEL_Q=s=>LABEL[s.ask]||s.q;
+function aiState(){const e=$('#ai');e.className=aiOn?'on':'';e.title=aiOn?'الأسئلة بتروح للـ AI على سيرفر الفريق':'الأجوبة من عرض البطولة';e.firstElementChild.textContent=aiOn?'AI شغّال':'AI مش موصول'}
+async function ping(){let ok=false;if(AI)try{const r=await fetch(AI+'/api/health',{signal:AbortSignal.timeout(6000)});ok=r.ok&&(await r.json()).ok===true}catch(e){}
+ if(ok!==aiOn){aiOn=ok;draw()}aiState()}
+const fmt=t=>esc(t.trim()).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^#+\s*/gm,'');
+async function askAI(q,keep,label){if(busy)return toast('استنّوا الجواب اللي قبله يخلص');busy=true;
+ const home=cur,x=extra[home]=extra[home]||[],n=Date.now(),hist=x.filter(o=>o.r).slice(-6).map(o=>({role:o.r,content:o.t}));
+ x.push({k:'q'+n,c:'m me',h:esc(label||q),r:'user',t:q});const b={k:'r'+n,c:'m bot',h:'عم بفكّر…',r:'assistant',t:''};x.push(b);draw('end');
+ const put=()=>{const e=cur===home&&$(`#log [data-k="${b.k}"]`);if(e){const l=$('#log'),near=l.scrollHeight-l.scrollTop-l.clientHeight<90;e.innerHTML=b.h;if(near)l.scrollTop=l.scrollHeight}};
+ try{const r=await fetch(AI+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q,stage:th(home).t,project:S.a.pr_what||'',solution:S.a.so_what||'',hist})});
+  if(!r.ok)throw r.status;const rd=r.body.getReader(),dc=new TextDecoder();
+  for(;;){const{done:d,value}=await rd.read();if(d)break;b.t+=dc.decode(value,{stream:true});b.h=fmt(b.t);put()}
+  if(!b.t.trim())throw 0;b.h+='<small>جواب AI، ممكن يغلط. تأكدوا من مصدر.</small>'
+ }catch(e){const k=answer(q);x.splice(x.indexOf(b)-1,2,{k:'q'+n,c:'m me',h:esc(label||q)},{k:b.k,c:'m',h:`<p>${e===429?'الـ AI مشغول هلأ. جرّبوا كمان دقيقة.':'الـ AI ما ردّ.'}</p>${k?`<p>من عرض البطولة: ${k[1]}</p>`:''}`});if(e!==429)ping()}
+ if(keep){const o=x.find(o=>o.k===b.k);if(o)o.h+=`<p>إذا هاد كان جوابكم على السؤال: <button class="mini" data-keep="${esc(q)}">احفظه كجواب</button></p>`}
+ busy=false;if(cur===home)draw('end')}
 
 /* ---------- البطاقات ---------- */
 const inp=(o,k,l,x='')=>`<label class="f">${l}<input data-in="${o}.${k}" value="${esc(S[o][k])}" ${x}></label>`;
@@ -102,14 +123,14 @@ const CARD={
  auto:()=>{const n=(S.d.members||'').split(/[,،\n]/).filter(x=>x.trim()).length,w=id=>words(text(FIELDS.find(f=>f.id===id)));
   const L=[[S.name.trim(),'اسم المشروع مكتوب'],[done(FIELDS[0]),'وصف المشكلة كامل'],[done(FIELDS[1]),'الجمهور المستهدف كامل'],[surveyDone().length>=5,`استطلاع 5 أشخاص (عندكم ${surveyDone().length})`],[done(FIELDS[2]),`وصف الحل كامل ولحد 200 كلمة (عندكم ${w('solution')})`],[S.img,'صورة قبل وبعد مدموجة'],[S.a.ba_prompt&&S.a.ba_explain,'البرومبت والشرح موجودين'],[done(FIELDS[4]),`4 أسئلة كفاءة AI ولحد 200 كلمة (عندكم ${w('skill')})`],[n>=2&&n<=7,`2 لـ 7 أعضاء (كتبتوا ${n})`],[['lead','leadp','leadm','tea','teap','team'].every(k=>(S.d[k]||'').trim()),'تفاصيل رئيس الفريق والمعلم كاملة']];
   return `<h3>جاهزين للتسليم؟ ${L.filter(x=>x[0]).length} من ${L.length}</h3><ul class="auto">`+L.map(x=>`<li class="${x[0]?'y':''}"><span>${x[1]}${x[0]?'':' <span style="color:var(--mute)">(ناقص)</span>'}</span></li>`).join('')+'</ul>'},
- team:()=>TEAM.map((m,i)=>`<div class="per"><b>${m[0]}</b> <span style="color:var(--mute)">${m[1]}</span><input data-in="team.${i}" value="${esc(S.team[i])}" placeholder="${m[2]}" aria-label="مهمة ${m[0]}"></div>`).join('')
+ team:()=>`<h3>قائمة أعضاء الفريق</h3>`+TEAM.map((m,i)=>{const x=S.mem[i]||{};return `<div class="mem"><div class="cls">${x.c?`<small>الصف</small>${esc(x.c)}`:`<span style="font-size:24px">${i+1}</span>`}</div><div class="bd"><div>${esc(x.n||m[0])}<span>عضو ${i+1}</span></div><p><b>الوظيفة:</b> ${m[1]}${x.p?`<br><b>التلفون:</b> <a dir="ltr" href="tel:${esc(x.p.replace(/[^+\d]/g,''))}">${esc(x.p)}</a>`:''}</p><input data-in="team.${i}" value="${esc(S.team[i])}" placeholder="${m[2]}" aria-label="مهمة ${m[0]}"></div></div>`}).join('')+(S.mem.length?'':'<div class="acts"><button class="mini" data-act="open">افتح ملف الأعضاء</button></div>')
 };
 function redrawCards(){ // بدون ما نخرّب الحقل اللي عم ينكتب فيه
  const {out}=flow(th(cur));out.filter(o=>o.card).forEach(o=>{const e=$(`#log [data-k="${o.k}"]`);if(e&&!e.contains(document.activeElement))e.innerHTML=o.h})}
 function pickImg(k,file){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{imgs[k]=im;if(imgs.a&&imgs.b)merge();draw()};im.onerror=()=>toast('الملف مش صورة بنقدر نفتحها. جرّبوا JPG أو PNG');im.src=r.result};r.readAsDataURL(file)}
 function merge(){const H=720,W=720,g=8,c=document.createElement('canvas');c.width=W*2+g;c.height=H+76;const x=c.getContext('2d');
- x.fillStyle='#2a0b30';x.fillRect(0,0,c.width,c.height);
- [['b',W+g,'قبل','#a5e3f0'],['a',0,'بعد','#d7ff70']].forEach(([k,ox,l,col])=>{const im=imgs[k],s=Math.max(W/im.width,H/im.height),w=W/s,h=H/s;
+ x.fillStyle='#4a2314';x.fillRect(0,0,c.width,c.height);
+ [['b',W+g,'قبل','#ecd5c6'],['a',0,'بعد','#ffffff']].forEach(([k,ox,l,col])=>{const im=imgs[k],s=Math.max(W/im.width,H/im.height),w=W/s,h=H/s;
   x.fillStyle='#fff';x.fillRect(ox,76,W,H);x.drawImage(im,(im.width-w)/2,(im.height-h)/2,w,h,ox,76,W,H);
   x.fillStyle=col;x.font='700 38px Alexandria,Tahoma,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(l,ox+W/2,40)});
  S.img=c.toDataURL('image/jpeg',.84);save();toast('الصورتين اندمجوا')}
@@ -122,20 +143,20 @@ function sheet(force){const el=$('#sheet');if(!force&&el.contains(document.activ
  const show=['goal','future','pitch'].filter(k=>S.a[k]);
  el.innerHTML=`<input data-in="name" value="${esc(S.name)}" placeholder="اسم المشروع" aria-label="اسم المشروع">
  <p class="lead">بتعبّى من أجوبتكم بالمحادثات. فيكم تعدّلوا هون مباشرة.</p>`+
- FIELDS.map(f=>{const m=missing(f),v=text(f);return `<section class="fld" data-f="${f.id}"><h3>${f.t}${cnt(f)}</h3><p class="he" dir="rtl" lang="he">${f.he}</p>
+ FIELDS.map(f=>{const m=missing(f),v=text(f);return `<section class="fld${done(f)?' dn':''}" data-f="${f.id}"><h3><em>${f.t}</em>${cnt(f)}</h3>${done(f)?`<span class="seal${stamped&&!stamped.has(f.id)?' hit':''}">تمام</span>`:''}<p class="he" dir="rtl" lang="he">${f.he}</p>
  ${f.img&&S.img?`<img src="${S.img}" alt="قبل وبعد">`:''}${v||f.id in S.final?`<textarea data-final="${f.id}" rows="1" aria-label="${f.t}">${esc(v)}</textarea><div class="pv">${esc(v)}</div>`:''}
  ${m.length||f.img&&!S.img||f.pick&&S.pick.length<4?`<p class="miss">ناقص: <button data-th="${f.th}">${f.pick?(S.pick.length<4?'اختيار 4 أسئلة':'أجوبة '+m.length+' من الأسئلة'):[...(f.img&&!S.img?['الصورة']:[]),...m.map(k=>LABEL[k])].join('، ')}</button></p>`:''}
  ${v||f.id in S.final?`<div class="acts"><button class="mini" data-copyf="${f.id}">انسخ</button>${f.id in S.final?`<button class="mini" data-reset="${f.id}">ارجع لأجوبة المحادثة</button>`:''}</div>`:''}</section>`}).join('')+
- `<section class="fld"><h3>تفاصيل المبادرة</h3><p class="he" lang="he">פרטי היוזמה</p>${D.some(d=>S.d[d[0]])?`<dl>${D.filter(d=>S.d[d[0]]).map(d=>`<dt>${d[1]}</dt><dd>${esc(S.d[d[0]])}</dd>`).join('')}</dl>`:'<p class="miss">ناقص: <button data-th="submit">تفاصيل الفريق والمعلم</button></p>'}</section>`+
- (show.length?`<section class="fld"><h3>للعرض قدّام اللجنة</h3><dl style="display:block">${show.map(k=>`<dt>${{goal:'صيغة النجاح',future:'المستقبل',pitch:'خطاب المصعد'}[k]}</dt><dd style="white-space:pre-wrap;margin-bottom:8px">${esc(S.a[k])}</dd>`).join('')}</dl></section>`:'')+
+ `<section class="fld"><h3><em>تفاصيل المبادرة</em></h3><p class="he" lang="he">פרטי היוזמה</p>${D.some(d=>S.d[d[0]])?`<dl>${D.filter(d=>S.d[d[0]]).map(d=>`<dt>${d[1]}</dt><dd>${esc(S.d[d[0]])}</dd>`).join('')}</dl>`:'<p class="miss">ناقص: <button data-th="submit">تفاصيل الفريق والمعلم</button></p>'}</section>`+
+ (show.length?`<section class="fld"><h3><em>للعرض قدّام اللجنة</em></h3><dl style="display:block">${show.map(k=>`<dt>${{goal:'صيغة النجاح',future:'المستقبل',pitch:'خطاب المصعد'}[k]}</dt><dd style="white-space:pre-wrap;margin-bottom:8px">${esc(S.a[k])}</dd>`).join('')}</dl></section>`:'')+
  `<div class="sacts"><button class="mini main" data-act="export">نزّل نسخة للفريق</button><button class="mini" data-act="open">افتح نسخة</button><button class="mini" data-act="print">اطبع أو PDF</button></div>
  <p class="note">محفوظ على هالجهاز بس. موقع فريق طلاب، مش الموقع الرسمي للبطولة. <button data-act="wipe">امسح كل الأجوبة</button></p>`;
- el.querySelectorAll('textarea').forEach(grow)}
+ el.querySelectorAll('textarea').forEach(grow);stamped=new Set(FIELDS.filter(done).map(f=>f.id))}
 
 /* ---------- تنقّل وأحداث ---------- */
 function route(){const h=location.hash.slice(1),v=h==='file'?'file':th(h)?'chat':'list';
- if(v==='chat'&&h!==cur){cur=h;editing=null;$('#box').value=''}
- $('#app').dataset.view=v;draw();if(v==='chat')$('#log').scrollTop=pend?.end||pend===null?0:$('#log').scrollHeight}
+ if(v==='chat'&&h!==cur){cur=h;editing=null;asking=false;$('#box').value=''}
+ document.body.dataset.view=v;draw();if(v==='chat')$('#log').scrollTop=pend?.end||pend===null?0:$('#log').scrollHeight}
 const go=h=>{const x=h==='list'?'':h;if(location.hash.slice(1)===x)route();else location.hash=x};
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.th)return go(d.th);if(d.go)return go(d.go);
@@ -143,6 +164,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(d.copyf)return copy(text(FIELDS.find(f=>f.id===d.copyf)));
  if(d.reset){if(confirm('بدنا نرجّع النص من أجوبة المحادثة؟ التعديل اللي عملتوه هون بنمحي.')){delete S.final[d.reset];save();sheet(1);list()}return}
  if(d.edit){editing=d.edit;const x=$('#box');x.value=S.a[d.edit];draw();grow(x);return x.focus()}
+ if(d.rate){const s=th(cur).steps.find(s=>s.ask===d.rate);return askAI(`قيّم جوابنا على سؤال: ${s.q}\nجوابنا: ${S.a[d.rate]}\nاحكيلنا شو قوي وشو نحسّن، بدون ما تكتبه بدالنا.`,0,'قيّم جوابنا: '+LABEL_Q(s))}
  if(d.unskip){delete S.skip[d.unskip];save();draw('end');return $('#box').focus()}
  if(d.keep){if(pend?.ask){setAns(pend.ask,d.keep);extra[cur]=[];draw(1)}return}
  if(d.add)return addItem(d.add);
@@ -152,6 +174,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  switch(d.act){
   case'next':S.pass[pend.id]=1;save();extra[cur]=[];draw(1);break;
   case'skip':S.skip[pend.ask]=1;save();extra[cur]=[];draw(1);break;
+  case'q':asking=true;draw();$('#box').focus();break;
+  case'noq':asking=false;draw();break;
   case'cancel':editing=null;$('#box').value='';grow($('#box'));draw();break;
   case'person':S.survey.push({});save();draw();break;
   case'noimg':S.img='';delete imgs.a;delete imgs.b;save();draw();break;
@@ -164,12 +188,13 @@ function addItem(k){const i=$(`[data-list="${k}"]`),v=i.value.trim();if(!v)retur
 document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
  if(t.id==='box')return grow(t);
  if(d.in){const p=d.in.split('.');let o=S;while(p.length>1)o=o[p.shift()];o[p[0]]=t.value;save();if(t.closest('#log')){redrawCards();sheet()}else redrawCards()}
- if(d.final){const f=FIELDS.find(f=>f.id===d.final);S.final[f.id]=t.value;grow(t);t.nextElementSibling.textContent=t.value;t.closest('.fld').querySelector('h3').innerHTML=f.t+cnt(f);save();redrawCards();list()}});
+ if(d.final){const f=FIELDS.find(f=>f.id===d.final);S.final[f.id]=t.value;grow(t);t.nextElementSibling.textContent=t.value;t.closest('.fld').querySelector('h3').innerHTML=`<em>${f.t}</em>`+cnt(f);save();redrawCards();list()}});
 document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
  if(d.ck){S.checks[d.ck]=t.checked?1:0;save()}
  if(d.pick){S.pick=t.checked?[...S.pick,d.pick]:S.pick.filter(x=>x!==d.pick);save();draw(S.pick.length===4?1:0)}
  if(d.img&&t.files[0])pickImg(d.img,t.files[0]);
  if(t.id==='openfile'&&t.files[0]){t.files[0].text().then(x=>{let o;try{o=JSON.parse(x)}catch(e){}
+  if(o&&o.kind==='startcup-members'&&Array.isArray(o.mem)){S.mem=adopt(o).mem;if(!S.d.members)S.d.members=S.mem.map(m=>m.n).join('، ');save();go('team');draw();sheet(1);return toast('انفتح ملف الأعضاء')}
   if(!o||typeof o!=='object'||!o.a)return toast('هاد مش ملف نسخة من الموقع');
   if(confirm('النسخة رح تحلّ محل الأجوبة اللي على هالجهاز. نكمّل؟')){S=adopt(o);save();shown.clear();draw();sheet(1);toast('انفتحت النسخة')}});t.value=''}});
 document.addEventListener('focusout',e=>{if(e.target.closest('#sheet')&&!e.relatedTarget)setTimeout(()=>sheet(),0)});
@@ -178,4 +203,4 @@ document.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing)return
  if(e.target.id==='box'&&!e.shiftKey&&matchMedia('(hover:hover)').matches){e.preventDefault();send()}});
 $('#form').addEventListener('submit',e=>{e.preventDefault();send()});
 addEventListener('hashchange',route);addEventListener('resize',()=>document.querySelectorAll('#sheet textarea').forEach(grow));
-route();document.fonts?.ready.then(()=>document.querySelectorAll('#sheet textarea').forEach(grow));
+route();aiState();ping();document.fonts?.ready.then(()=>document.querySelectorAll('#sheet textarea').forEach(grow));

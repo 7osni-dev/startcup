@@ -1,0 +1,30 @@
+name: startcup
+services:
+  ollama:
+    image: ollama/ollama
+    restart: unless-stopped
+    volumes: [ollama:/root/.ollama]
+  model:            # بنزّل الموديل أول مرة وبسكّر
+    image: ollama/ollama
+    depends_on: [ollama]
+    environment: [OLLAMA_HOST=http://ollama:11434]
+    entrypoint: ["/bin/sh", "-c", "until ollama list; do sleep 2; done; ollama pull ${MODEL:-gemma3:4b}"]
+  web:
+    image: node:22-alpine
+    restart: unless-stopped
+    depends_on: [ollama]
+    user: node
+    command: node /site/server/server.js
+    environment:
+      MODEL: ${MODEL:-gemma3:4b}
+      ALLOWED_ORIGINS: https://7osni-dev.github.io
+    ports: ["${PORT:-8090}:8090"]
+    volumes: ["..:/site:ro"]
+  tunnel:           # رابط https مجاني ومؤقت، بدون ما تفتحوا بورت بالراوتر
+    image: cloudflare/cloudflared
+    profiles: [tunnel]
+    restart: unless-stopped
+    depends_on: [web]
+    command: tunnel --no-autoupdate --url http://web:8090
+volumes:
+  ollama:
