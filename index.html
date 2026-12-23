@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>فريق ستارت كاب</title>
+<meta name="description" content="محادثات بتشرحلك كل مرحلة ببطولة StartCup، وجوابك عليها بعبّي ملف التسليم.">
+<meta name="theme-color" content="#6f2dbd">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236f2dbd'/%3E%3Cpath d='M7 8h18v12H15l-5 5v-5H7z' fill='%23d7ff70'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app" data-view="list">
+  <nav class="list" aria-label="المحادثات">
+    <header>
+      <h1>فريق ستارت كاب</h1>
+      <p id="count"></p>
+    </header>
+    <ul id="threads"></ul>
+    <button class="filebtn" data-go="file"><b>ملف التسليم</b><span id="fileprog"></span></button>
+  </nav>
+
+  <main class="chat">
+    <header>
+      <button class="back" data-go="list" aria-label="رجوع للمحادثات"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div><h2 id="ttl"></h2><p id="sub"></p></div>
+      <button class="tofile" data-go="file">الملف</button>
+    </header>
+    <div id="log" tabindex="-1" aria-live="polite"></div>
+    <footer>
+      <div id="chips"></div>
+      <form id="form">
+        <textarea id="box" rows="1" aria-label="اكتب رسالة"></textarea>
+        <button id="send" aria-label="ابعت"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M21 4L3 11l7 3 3 7z" transform="matrix(-1 0 0 1 24 0)" fill="currentColor"/></svg></button>
+      </form>
+    </footer>
+  </main>
+
+  <aside class="file" aria-label="ملف التسليم">
+    <button class="back" data-go="list">رجوع للمحادثات</button>
+    <article id="sheet"></article>
+  </aside>
+</div>
+<div id="toast" role="status"></div>
+<input type="file" id="openfile" accept=".json,application/json" hidden>
+<script src="content.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
