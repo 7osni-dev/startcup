@@ -13,8 +13,8 @@ const live=s=>!s.pick||picked().includes(s.ask);
 const asksOf=t=>[...t.steps.filter(s=>s.ask&&live(s)).map(s=>s.ask),...blocks(t).filter(([,b])=>b.k==='ask').map(([id])=>'q'+id)];
 function prog(t){const q=asksOf(t),n=q.filter(A).length;return{n,tot:t.id==='skill'?4+q.length-picked().length:q.length}}
 /* الأعضاء */
-function members(){const o=new Map(TEAM.map((m,i)=>['m'+(i+1),{id:'m'+(i+1),n:m[0],r:m[1],j:'',ph:m[2]}]));
- for(const[id,v]of Store.ids('mem.')){if(v.x){o.delete(id);continue}o.set(id,{...(o.get(id)||{id,ph:'شو بعمل بالفريق؟'}),...v})}return[...o.values()]}
+function members(){const o=new Map(TEAM.map((m,i)=>['m'+(i+1),{id:'m'+(i+1),n:m[0]}]));
+ for(const[id,v]of Store.ids('mem.')){if(v.x){o.delete(id);continue}o.set(id,{id,n:v.n})}return[...o.values()]}
 const HUE=['#b85d38','#2f6b62','#8a3b52','#7a6420','#3f5f86','#6a4b86','#5b4636'];
 const hue=id=>{let h=0;const m=/^m([1-7])$/.exec(id);if(m)return HUE[m[1]-1];for(const c of String(id))h=h*31+c.charCodeAt(0)>>>0;return HUE[h%7]};
 const ava=(id,n,c='')=>`<span class="ava ${c}" style="background:${hue(id)}" title="${esc(n)}">${esc([...(n||'؟')][0])}</span>`;
@@ -115,7 +115,8 @@ function send(){const b=$('#box'),v=b.value.trim();flushRv();if(!v)return;b.valu
 /* ---------- البطاقات ---------- */
 const inp=(k,l,x='')=>`<label class="f">${l}<input data-in="${k}" value="${esc(Store.get(k,''))}" ${x}></label>`;
 const people=(n,tot)=>`<span class="ppl" role="img" aria-label="${n} من ${tot}">${Array.from({length:tot},(_,i)=>`<svg viewBox="0 0 24 24" class="${i<n?'y':''}" style="--i:${i}"><circle cx="12" cy="7" r="4"/><path d="M4 22c0-5 3.500-8 8-8s8 3 8 8z"/></svg>`).join('')}</span>`;
-const mcard=(m,i,edit)=>{const x=Store.get('~priv.'+m.id)||{};return`<div class="mem"><div class="cls">${x.c?`<small>الصف</small>${esc(x.c)}`:`<b>${i+1}</b>`}</div><div class="bd"><div><strong>${esc(x.n||m.n)}</strong><span>عضو ${i+1}</span></div><p><b>الوظيفة:</b> ${esc(m.r)||'لسا ما كتبنا'}${x.p?`<br><b>التلفون:</b> <a dir="ltr" href="tel:${esc(String(x.p).replace(/[^+\d]/g,''))}">${esc(x.p)}</a>`:''}</p>${edit?`<input data-in="mem.${m.id}#j" value="${esc(m.j)}" placeholder="${esc(m.ph)}" aria-label="مهمة ${esc(m.n)}"><button class="mo" data-mem="${m.id}" aria-label="عدّل ${esc(m.n)}">${ico('dots')}</button>`:m.j?`<p>${esc(m.j)}</p>`:''}</div></div>`};
+const mcard=(m,i)=>`<button class="mem" data-mem="${m.id}" aria-label="عدّل ${esc(m.n)}"><span class="cls"><b>${i+1}</b></span><span class="bd">${esc(m.n)}</span></button>`;
+const madd=()=>`<div class="row madd"><input data-list="mem" maxlength="40" placeholder="اسم عضو جديد" aria-label="اسم عضو جديد"><button class="btn" data-add="mem">ضيف</button></div>${members().length>7?'<p class="hintp">صرتوا أكثر من 7. البطولة بتسمح من 2 لـ 7 بالفريق.</p>':''}`;
 const CARD={
  dates:()=>{const d=new Date().toISOString().slice(0,10);return'<h3>المواعيد</h3><ol class="tl">'+DATES.map((x,i)=>`<li class="${x[0]<=d?'past':''}${x[0]>d&&(i===0||DATES[i-1][0]<=d)?' nxt':''}"><b>${x[1]}</b><span>${x[2]}</span></li>`).join('')+'</ol>'},
  list:s=>{const l=Store.ids(`l.${s.k}.`),m=me();return`<h3>${s.h}</h3>`+l.map(([id,x])=>{const n=Store.keys(`v.${s.k}.${id}.`).length,my=Store.get(`v.${s.k}.${id}.${m}`);return`<div class="row idea"><span>${esc(x.t)}</span><span class="rb"><button class="mini vote${my?' on':''}" data-star="${s.k}.${id}" aria-pressed="${!!my}" aria-label="صوّت لها">${ico('star')}${n||''}</button><button class="mini ic" data-del="${s.k}.${id}" aria-label="احذف">${ico('x')}</button></span></div>`}).join('')+`<div class="row"><input data-list="${s.k}" placeholder="${esc(s.ph)}" aria-label="${esc(s.h)}"><button class="mini" data-add="${s.k}">ضيف</button></div>`},
@@ -128,7 +129,7 @@ const CARD={
  auto:()=>{const d=k=>Store.get('~d.'+k,'').trim(),n=d('members').split(/[,،\n]/).filter(x=>x.trim()).length,w=id=>words(text(FIELDS.find(f=>f.id===id)));
   const L=[[Store.get('name','').trim(),'اسم المشروع مكتوب'],[done(FIELDS[0]),'وصف المشكلة كامل'],[done(FIELDS[1]),'الجمهور المستهدف كامل'],[svDone().length>=5,`استطلاع 5 أشخاص (عندكم ${svDone().length})`],[done(FIELDS[2]),`وصف الحل كامل ولحد 200 كلمة (عندكم ${w('solution')})`],[hasImg(),'صورة قبل وبعد مدموجة'],[A('ba_prompt')&&A('ba_explain'),'البرومبت والشرح موجودين'],[done(FIELDS[4]),`4 أسئلة كفاءة AI ولحد 200 كلمة (عندكم ${w('skill')})`],[n>=2&&n<=7,`2 لـ 7 أعضاء (كتبتوا ${n})`],[['lead','leadp','leadm','tea','teap','team'].every(d),'تفاصيل رئيس الفريق والمعلم كاملة']];
   return`<h3>جاهزين للتسليم؟ ${L.filter(x=>x[0]).length} من ${L.length}</h3><ul class="auto">`+L.map(x=>`<li class="${x[0]?'y':''}"><span>${x[1]}${x[0]?'':' <em>(ناقص)</em>'}</span></li>`).join('')+'</ul>'},
- team:()=>{const m=members();return'<h3>قائمة أعضاء الفريق</h3>'+m.map((x,i)=>mcard(x,i,1)).join('')+`<div class="acts">${m.length<7?`<button class="mini" data-act="member">ضيف عضو</button>`:''}${Store.keys('~priv.').length?'':'<button class="mini" data-act="open">افتح ملف الأعضاء</button>'}</div>`},
+ team:()=>'<h3>أعضاء الفريق</h3>'+members().map(mcard).join('')+madd(),
  show:()=>{const n=Show.count();return`<h3>العرض قدّام اللجنة</h3><p>أجوبتكم بتصير شرايح لحالها، مع مؤقّت 3 دقايق. ${n>2?`عندكم ${n} شرايح جاهزة.`:'كل ما تجاوبوا أكثر، بتزيد الشرايح.'}</p><div class="acts"><button class="btn" data-go="show">${ico('play')}شغّل العرض</button></div>`},
  model:()=>`<h3>للمصممين</h3><p>عندكم مجسم 3D للمشروع؟ ارفعوه هون، وبصير يلف بالمحادثة وبالعرض. وعلى التلفون بتقدروا تشوفوه بالغرفة قدّامكم.</p><div class="acts"><button class="mini" data-bk="glb">ضيف مجسم GLB</button></div>`,
  judge:()=>`<h3>لجنة التحكيم بتسأل</h3><p class="jq">${esc(JUDGE[judgeI%JUDGE.length])}</p><div class="acts"><button class="mini" data-act="judge">سؤال ثاني</button></div><p class="hintp">واحد بسأل وواحد بجاوب بصوت عالي، بدون ما يقرأ.</p>`,
@@ -162,8 +163,7 @@ async function block(tid,k,id){const key=`bl.${tid}.${id||uid()}`,b=id&&Store.ge
 async function thread(id){const v=id&&Store.get('th.'+id);const r=await form({t:id?'عدّل المحادثة':'محادثة جديدة',f:[{k:'t',l:'الاسم',max:40,ph:'مثلًا: اللوغو'},{k:'s',l:'وصف قصير',max:80,opt:1,ph:'عن شو بنحكي هون؟'},{k:'sh',l:'شكل الطينة',type:'pick',o:Object.keys(SHN).map(s=>[s,ico(SHIC[s])+SHN[s]])}],v:v||{},ok:id?'احفظ':'اعمل المحادثة',del:id?'احذف المحادثة':''});if(!r)return;
  if(r==='del'){if(!await sure('نحذف المحادثة وكل اللي فيها؟','احذف'))return;Store.keys(`bl.x-${id}.`).forEach(k=>Store.set(k,null));Store.set('th.'+id,null);return go('start')}
  const n=id||uid();Store.set('th.'+n,{o:v?v.o:Date.now(),...r});if(!id)go('x-'+n)}
-async function member(id){const m=id&&members().find(x=>x.id===id);const r=await form({t:id?'عدّل العضو':'عضو جديد',p:'الاسم الأول بكفّي، لأنه الموقع مفتوح للكل.',f:[{k:'n',l:'الاسم',max:40},{k:'r',l:'الوظيفة',max:80,opt:1,ph:'مثلًا: مصمم'}],v:m||{},ok:id?'احفظ':'ضيف',del:id?'احذف من الفريق':''});if(!r)return;
- if(r==='del')return Store.set('mem.'+id,{x:1});Store.mix('mem.'+(id||uid()),{j:m?.j||'',...r,x:undefined});if(!id)Snd.pop()}
+async function member(id){const m=members().find(x=>x.id===id);if(!m)return;const r=await form({t:'عدّل الاسم',f:[{k:'n',l:'الاسم',max:40}],v:m,del:'احذف من الفريق'});if(!r)return;Store.set('mem.'+id,r==='del'?{x:1}:{n:r.n})}
 
 /* ---------- الإعدادات والنسخ ---------- */
 const tog=(k,l,s,on)=>`<label class="tg"><span><b>${l}</b><small>${s}</small></span><input type="checkbox" role="switch" data-tog="${k}" ${on?'checked':''}></label>`;
@@ -220,7 +220,7 @@ const ACT={
  async merged(){save('before-after.jpg',await merged())},print(){shut();if(view!=='file'&&!$('.file').offsetWidth)go('file');setTimeout(()=>print(),350)},
  open(){$('#openfile').click()},async backup(){const r=await form({t:'نسخة احتياطية',p:'فيها كل إشي على هالجهاز، ومعها تفاصيل رئيس الفريق والمعلم والتلفونات. ما ترفعوها على الإنترنت.',f:[],ok:'نزّل النسخة',no:'مش هلأ'});if(r){saveJson('startcup-backup.json',Store.dump());toast('نزلت النسخة')}},
  publish,async wipe(){if(await sure('نمسح كل الأجوبة والصور عن هالجهاز؟','امسح','ما بترجع إلا إذا معك نسخة احتياطية.')){Room.leave();await Store.wipe();extra={};shown.clear();stamped=null;mode();go('home')}},
- thread(){thread()},member(){member()},judge(){judgeI++;refresh();Snd.tick()},ai(){AI.panel()},settings,install(){window._pwa?.prompt();window._pwa=null;shut()},
+ thread(){thread()},judge(){judgeI++;refresh();Snd.tick()},ai(){AI.panel()},settings,install(){window._pwa?.prompt();window._pwa=null;shut()},
  read:readAloud,mic:dictate,plus(){menu($('#plus').hidden)},edth(){thread(th(cur).own)}};
 document.addEventListener('click',e=>{const b=e.target.closest('button,a[data-go]');if(!e.target.closest('#plus,#addb'))menu(0);if(e.target===$('#dlg'))return shut();if(e.target.closest('#log')&&rv.length&&!b)return flushRv();if(!b)return;const d=b.dataset;
  if('shut'in d)return shut();if(d.go){e.preventDefault();return go(d.go)}if(d.yt)return cinema(d.yt,d.t);if(d.copy)return copy(d.copy);if(d.copyf)return copy(text(FIELDS.find(f=>f.id===d.copyf)));
@@ -234,7 +234,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,a[data-go
  if(d.sv){const[i,k,v]=d.sv.split('.');Store.set(`sv.${i}.${k}`,sv(i,k)===v?null:v);return Snd.tick()}
  if(d.bk){menu(0);return d.bk==='thread'?thread():block(cur,d.bk)}if(d.bl){const i=d.bl.indexOf('.');return block(d.bl.slice(0,i),'',d.bl.slice(i+1))}if(d.mem)return member(d.mem);
  if(d.act&&ACT[d.act])ACT[d.act](b)});
-function addItem(k){const i=$(`[data-list="${k}"]`),v=i.value.trim();if(!v)return i.focus();i.value='';Store.set(`l.${k}.${uid()}`,{t:v,by:me()});i.blur();draw('keep');Snd.pop();$(`[data-list="${k}"]`)?.focus()}
+function addItem(k){const F=()=>$$(`[data-list="${k}"]`).find(e=>e.offsetParent),i=F(),v=i.value.trim();if(!v)return i.focus();i.value='';Store.set(k==='mem'?'mem.'+uid():`l.${k}.${uid()}`,k==='mem'?{n:v}:{t:v,by:me()});i.blur();paint();Snd.pop();F()?.focus()}
 document.addEventListener('input',e=>{const t=e.target,d=t.dataset;if(t.id==='box'){grow(t);return Room.typing()}
  if(d.in){const[k,f]=d.in.split('#');if(f){const m=/^mem\.(.+)/.exec(k),b=m&&members().find(x=>x.id===m[1]);Store.set(k,{...(b?{n:b.n,r:b.r,j:b.j}:Store.get(k)||{}),[f]:t.value})}else Store.set(k,t.value||null)}
  if(d.final){const f=FIELDS.find(f=>f.id===d.final);Store.set('final.'+f.id,t.value);grow(t);const s=t.closest('.fld');t.nextElementSibling.textContent=t.value;$('h3',s).innerHTML=`<em>${f.t}</em>`+cnt(f)}});

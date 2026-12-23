@@ -17,7 +17,7 @@ const body=s=>s.k==='title'?`<h2 class="big">${esc(s.t)}</h2><p class="by">${esc
  s.k==='sv'?`<h2>${s.t}</h2><div class="svb">${people(s.y,s.n)}<p><b>${s.y} من ${s.n}</b> بتزعجهم المشكلة</p></div><div class="svb">${people(s.c,s.n)}<p><b>${s.c} من ${s.n}</b> بهمّهم يكون في حل</p></div>${s.x&&s.x.length<200?`<p class="subs"><span>${esc(s.x)}</span></p>`:''}`:
  s.k==='ba'?`<h2>${s.t}</h2>${ba(Store.get('img.b'),Store.get('img.a'))}`:s.k==='img'?`<h2>${esc(s.t)}</h2><img class="pic" src="${s.img}" alt="${esc(s.t)}">${s.x?`<p class="by">${esc(s.x)}</p>`:''}`:
  s.k==='glb'?`<h2>${esc(s.t)}</h2><div class="g3" data-glb="${s.g}"></div>`:
- s.k==='team'?`<h2>${s.t}</h2><ul class="crew">${members().map(m=>`<li>${ava(m.id,m.n)}<b>${esc(m.n)}</b><small>${esc(m.r)}</small></li>`).join('')}</ul>`:
+ s.k==='team'?`<h2>${s.t}</h2><ul class="crew">${members().map(m=>`<li>${ava(m.id,m.n)}<b>${esc(m.n)}</b></li>`).join('')}</ul>`:
  s.k==='judge'?`<h2>${s.t}</h2><p class="tx md">${esc(JUDGE[jq%JUDGE.length])}</p><button class="btn" data-act="sjudge">سؤال ثاني</button>`:
  `<h2>${esc(s.t)}</h2><p class="tx ${size(s.x.length)}">${esc(s.x)}</p>${s.sub?.length?`<div class="subs">${s.sub.map(y=>`<span><b>${y[0]}</b>${esc(y[1])}</span>`).join('')}</div>`:''}`;
 function render(anim){ls=slides();i=clamp(i,0,ls.length-1);const s=ls[i],b=$('#sbody'),h=body(s)+(anim?'':'');const wide=/^(ba|img|glb)$/.test(s.k);$('#show').classList.toggle('wide',wide);$('#show').classList.toggle('ttl',s.k==='title');

@@ -276,15 +276,13 @@ h3+.row{border:0}
 .arb{position:absolute;bottom:12px;right:12px}
 
 /* أعضاء */
-.mem{display:grid;grid-template-columns:66px 1fr;gap:13px;align-items:center;margin-top:11px}
-.cls{width:66px;height:66px;border-radius:50%;border:2.500px solid var(--v);background:var(--page);color:var(--v2);display:grid;place-content:center;text-align:center;font-weight:700;font-size:12.5px;line-height:1.4}
-.cls small{font-weight:500;font-size:11px}.cls b{font:700 26px/1.2 var(--dis)}
-.mem .bd{background:var(--card);border:1px solid var(--line);border-right:5px solid var(--v);border-radius:10px;padding:9px 14px;min-width:0;position:relative}
-.mem .bd>div{display:flex;justify-content:space-between;gap:8px;align-items:center;padding-bottom:6px;margin-bottom:6px;border-bottom:1px dashed var(--dash)}
-.mem strong{font-size:16.5px}
-.mem .bd>div span{font-size:12px;font-weight:600;background:var(--lime);color:var(--v2);border-radius:20px;padding:0 10px;white-space:nowrap}
-.card-team .bd>div{padding-left:34px}
-.mem p{font-size:14px}.mem p b{color:var(--v2)}.mem input{margin-top:7px}
+.mem{display:grid;grid-template-columns:54px 1fr;gap:12px;align-items:center;margin-top:10px;width:100%;text-align:right}
+.cls{width:54px;height:54px;border-radius:50%;border:2.5px solid var(--v);background:var(--page);color:var(--v2);display:grid;place-content:center}
+.cls b{font:700 22px/1.2 var(--dis)}
+.bd{background:var(--card);border:1px solid var(--line);border-right:5px solid var(--v);border-radius:10px;padding:10px 16px;min-width:0;font-weight:700;font-size:17px;overflow-wrap:anywhere;transition:background .15s}
+.mem:hover .bd{background:var(--lime)}
+.madd{margin-top:10px;align-items:center}
+.madd input{flex:1;min-width:0;background:var(--card);border:1.5px solid var(--fld);border-radius:10px;padding:9px 13px;color:var(--ink)}
 
 /* الملف */
 .file{overflow:auto;border:1px solid var(--line);border-radius:14px;background:var(--bg);padding:12px}
@@ -366,7 +364,7 @@ button.addt:hover{background:var(--lime);border-color:var(--v)}
 .svb p{font-size:clamp(20px,2.200vw,40px)}.svb b{color:var(--v2);font-size:1.250em}
 .crew{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px 26px}
 .crew li{display:grid;grid-template-columns:auto 1fr;gap:0 14px;align-items:center;font-size:clamp(17px,1.500vw,26px)}
-.crew .ava{width:58px;height:58px;font-size:25px;grid-row:span 2}.crew small{color:var(--mute);font-size:.72em}
+.crew .ava{width:58px;height:58px;font-size:25px}.crew small{color:var(--mute);font-size:.72em}
 #show.wide .sg{grid-template-columns:minmax(0,1fr)}#show.wide #spot2{position:absolute;opacity:0;pointer-events:none;width:10px;height:10px}
 #show.wide #sbody{align-items:center}#show.wide .ba{width:min(100%,calc((100dvh - 290px)*1.500));margin:0}#show.wide .g3{width:min(100%,1100px);height:calc(100dvh - 250px)}#show.wide .pic{max-width:100%;max-height:calc(100dvh - 300px);border-radius:14px;object-fit:contain}
 .tip{color:var(--mute)}#sbody .ghost,#sbody .btn{width:fit-content;font-size:16px}

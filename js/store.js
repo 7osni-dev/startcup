@@ -12,7 +12,7 @@ const RULE={
  pick:bit,check:bit,v:bit,img,glb:v=>typeof v==='string'&&v.length<11.5e6&&/^[A-Za-z0-9+/=]+$/.test(v)?v:'',
  l:o=>({t:str(o.t,600),by:str(o.by,40)}),
  task:o=>({t:str(o.t,300),who:str(o.who,40),due:/^\d{4}-\d\d-\d\d$/.test(o.due)?o.due:'',col:[0,1,2].includes(o.col)?o.col:0,o:nm(o.o)}),
- mem:o=>o.x?{x:1}:{n:str(o.n,40),r:str(o.r,80),j:str(o.j,200)},
+ mem:o=>o.x?{x:1}:{n:str(o.n,40)},
  th:o=>({t:str(o.t,40),s:str(o.s,80),sh:SH.test(o.sh)?o.sh:'lump',o:nm(o.o)}),
  bl:o=>({k:['msg','ask','link','img','list','glb'].includes(o.k)?o.k:'msg',g:ID(o.g),t:str(o.t,1500),h:str(o.h,400),u:url(o.u),img:img(o.img),i:(Array.isArray(o.i)?o.i:[]).slice(0,20).map(x=>str(x,200)),o:nm(o.o)}),
  sl:o=>({t:str(o.t,90),x:str(o.x,900),img:img(o.img),g:ID(o.g),o:nm(o.o)}),
@@ -64,7 +64,7 @@ const api={
   for(const k of Array.isArray(o.pick)?o.pick:[])S('pick.'+k,1);for(const[k,v]of Object.entries(O(o.checks)))if(v)S('check.'+k.replace(/(\d)$/,'_$1'),1);
   for(const[k,l]of Object.entries(O(o.lists)))(Array.isArray(l)?l:[]).forEach((x,i)=>{S(`l.${k}.old${i}`,{t:str(x.t,600),by:''});if(x.s)S(`v.${k}.old${i}.me`,1)});
   (Array.isArray(o.survey)?o.survey:[]).forEach((p,i)=>{const id=i<5?'p'+(i+1):'old'+i;if(i>=5)S(`sv.${id}.on`,'1');for(const k of 'abc')S(`sv.${id}.${k}`,p&&p[k])});
-  for(const[k,v]of Object.entries(O(o.d)))S('~d.'+k,v);for(const[i,v]of Object.entries(O(o.team))){const m=TEAM[+i];if(m&&v)S('mem.m'+(+i+1),{n:m[0],r:m[1],j:v})}
+  for(const[k,v]of Object.entries(O(o.d)))S('~d.'+k,v);for(const[i,v]of Object.entries(O(o.team))){const m=TEAM[+i];if(m&&v)S('mem.m'+(+i+1),{n:m[0]})}
   (Array.isArray(o.mem)?o.mem:[]).forEach((m,i)=>S('~priv.m'+(i+1),m));S('name',o.name);S('img.m',o.img);
   const n={};for(const k of Object.keys(O(o.pass))){const id=(k.match(/^[a-z]+/)||[''])[0];n[id]=(n[id]||0)+1}
   for(const x of T)x.steps.filter(s=>s.n).slice(0,n[x.id]||0).forEach(s=>S(`~pass.${x.id}.${s.n}`,1));
