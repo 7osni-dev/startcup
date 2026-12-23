@@ -4,51 +4,113 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>فريق ستارت كاب</title>
-<meta name="description" content="محادثات بتشرحلك كل مرحلة ببطولة StartCup، وجوابك عليها بعبّي ملف التسليم.">
-<meta name="theme-color" content="#b85d38">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23b85d38'/%3E%3Cpath d='M7 8h18v12H15l-5 5v-5H7z' fill='%23fdfaf7'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=2">
+<meta name="description" content="فكرتنا لسا طينة، تعالوا نشكّلها. موقع فريق ستارت كاب لبطولة StartCup للشبيبة.">
+<meta name="theme-color" content="#fdfaf7">
+<meta property="og:title" content="فريق ستارت كاب">
+<meta property="og:description" content="فكرتنا لسا طينة، تعالوا نشكّلها">
+<meta property="og:image" content="https://7osni-dev.github.io/startcup/icons/og.jpg">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preload" as="font" type="font/woff2" href="fonts/alexandria-ar.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="fonts/marhey-ar.woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=3">
+<script>try{if(localStorage.getItem('night')==='1')document.documentElement.classList.add('night')}catch(e){}</script>
 </head>
-<body data-view="list">
+<body>
 <header class="mast">
-  <div><p>بطولة StartCup للشبيبة 2026–2027</p><h1>فريق ستارت كاب</h1><p id="count"></p></div>
-  <div class="stamp" aria-hidden="true">START<br>CAP<small>ستارت كاب</small></div>
-</header>
-<div id="app">
-  <nav class="list" aria-label="المحادثات">
-    <ul id="threads"></ul>
-    <button class="filebtn" data-go="file"><b>ملف التسليم</b><span id="fileprog"></span></button>
+  <a class="brand" href="#home"><h1>فريق ستارت كاب</h1><small id="count"></small></a>
+  <nav class="tabs" aria-label="أقسام الموقع">
+    <a href="#home" data-i="home"><span>الرئيسية</span></a>
+    <a href="#chats" data-i="talk"><span>المحادثات</span></a>
+    <a href="#board" data-i="board"><span>لوح الشغل</span></a>
+    <a href="#file" data-i="file" class="tf"><span>الملف</span><i class="fn"></i></a>
+    <a href="#show" data-i="show"><span>العرض</span></a>
   </nav>
+  <div class="tools"><button id="roomb" data-go="room"></button><button class="ib" data-act="settings" data-i="gear" aria-label="الإعدادات"></button></div>
+  <a class="stamp" href="#home" tabindex="-1" aria-hidden="true">START<br>CAP<small>ستارت كاب</small></a>
+</header>
 
-  <main class="chat">
+<main id="home" tabindex="-1">
+  <div class="stage"><div id="spot"></div><p id="hint">اضغطوا على الطينة ولفّوها</p></div>
+  <div id="steps"></div>
+</main>
+
+<div id="app">
+  <nav class="list" aria-label="المحادثات"><ul id="threads"></ul></nav>
+  <section class="chat" aria-label="المحادثة">
     <header>
-      <button class="back" data-go="list" aria-label="رجوع للمحادثات"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      <div><h2 id="ttl"></h2><p id="sub"></p></div>
-      <span id="ai"><span></span></span>
-      <button class="tofile" data-go="file">الملف</button>
+      <a class="ib bk" href="#chats" data-i="back" aria-label="رجوع للمحادثات"></a>
+      <div class="hd"><h2 id="ttl"></h2><p id="sub"></p></div>
+      <div class="ht">
+        <button class="ib" id="thm" data-act="edth" data-i="edit" aria-label="عدّل المحادثة" hidden></button>
+        <button class="ib" id="read" data-act="read" data-i="speak" aria-label="اقرأ المحادثة بصوت عالي" hidden></button>
+        <button id="ai" data-act="ai"></button>
+        <a class="tofile" href="#file" data-i="file" aria-label="ملف التسليم"><span>الملف</span><i class="fn"></i></a>
+      </div>
+      <div id="pot"></div>
     </header>
     <div id="log" tabindex="-1" aria-live="polite"></div>
     <footer>
       <div id="chips"></div>
+      <div id="plus" class="menu" hidden>
+        <button data-bk="msg" data-i="talk"><span>رسالة</span></button>
+        <button data-bk="ask" data-i="ask"><span>سؤال للفريق</span></button>
+        <button data-bk="link" data-i="link"><span>رابط أو فيديو</span></button>
+        <button data-bk="img" data-i="img"><span>صورة</span></button>
+        <button data-bk="glb" data-i="cube"><span>مجسم 3D</span></button>
+        <button data-bk="list" data-i="list"><span>قائمة</span></button>
+        <button data-bk="thread" data-i="plus"><span>محادثة جديدة</span></button>
+      </div>
       <form id="form">
+        <button type="button" class="ib" id="addb" data-act="plus" data-i="plus" aria-label="ضيف للمحادثة" aria-expanded="false"></button>
         <textarea id="box" rows="1" aria-label="اكتب رسالة"></textarea>
-        <button id="send" aria-label="ابعت"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M21 4L3 11l7 3 3 7z" transform="matrix(-1 0 0 1 24 0)" fill="currentColor"/></svg></button>
+        <button type="button" class="ib" id="mic" data-act="mic" data-i="mic" aria-label="اكتب بصوتك"></button>
+        <button id="send" data-i="send" aria-label="ابعت"></button>
       </form>
     </footer>
-  </main>
-
-  <aside class="file" aria-label="ملف التسليم">
-    <button class="back" data-go="list">رجوع للمحادثات</button>
-    <article id="sheet"></article>
-  </aside>
+  </section>
+  <aside class="file" aria-label="ملف التسليم"><article id="sheet"></article></aside>
 </div>
+
+<section id="board" aria-label="لوح الشغل">
+  <header><div><h2>لوح الشغل</h2><p id="bsub"></p><div class="bar" id="bbar"></div></div><button class="mini" id="bmine" data-act="tmine" aria-pressed="false" hidden>مهماتي بس</button><div id="bpot"></div></header>
+  <div id="cols"></div>
+</section>
+
+<section id="show" aria-label="العرض">
+  <header>
+    <button class="ib" data-go="file" data-i="x" aria-label="سكّر العرض"></button>
+    <button id="stime" data-act="stime" aria-label="شغّل أو وقّف المؤقّت"></button>
+    <button class="ghost" data-act="sreset">صفّر</button>
+    <span class="sp"></span>
+    <button class="ghost" id="sedit" data-act="sedit" data-i="edit"><span>عدّل النص</span></button>
+    <button class="ghost" id="sadd" data-act="sadd" data-i="plus"><span>ضيف شريحة</span></button>
+    <button class="ib" data-act="sfull" data-i="full" aria-label="ملء الشاشة"></button>
+  </header>
+  <div class="sg"><div id="sbody" aria-live="polite"></div><div id="spot2"></div></div>
+  <footer><button class="btn" id="sprev" data-act="sprev">السابق</button><div id="sdots"></div><button class="btn" id="snext" data-act="snext">التالي</button></footer>
+</section>
+
+<dialog id="dlg"></dialog>
 <div id="toast" role="status"></div>
 <input type="file" id="openfile" accept=".json,application/json" hidden>
-<script src="config.js?v=2"></script>
-<script src="content.js?v=2"></script>
-<script src="app.js?v=2"></script>
+<noscript><p style="padding:40px;text-align:center">الموقع بده جافاسكربت عشان يشتغل.</p></noscript>
+
+<script src="config.js?v=3"></script>
+<script src="content.js?v=3"></script>
+<script src="js/prompt.js?v=3"></script>
+<script src="js/store.js?v=3"></script>
+<script src="js/ui.js?v=3"></script>
+<script src="js/clay.js?v=3"></script>
+<script src="js/app.js?v=3"></script>
+<script src="js/room.js?v=3"></script>
+<script src="js/ai.js?v=3"></script>
+<script src="js/board.js?v=3"></script>
+<script src="js/show.js?v=3"></script>
+<script src="js/home.js?v=3"></script>
+<script src="js/boot.js?v=3"></script>
 </body>
 </html>

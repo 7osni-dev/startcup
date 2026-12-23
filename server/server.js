@@ -3,19 +3,10 @@ const http=require('http'),fs=require('fs'),path=require('path');
 const PORT=+process.env.PORT||8090,OLLAMA=process.env.OLLAMA_URL||'http://ollama:11434',MODEL=process.env.MODEL||'gemma3:4b';
 const ALLOW=(process.env.ALLOWED_ORIGINS||'https://7osni-dev.github.io').split(',').map(s=>s.trim());
 const ROOT=process.env.SITE_DIR||path.join(__dirname,'..');
-const FILES={'/':['index.html','text/html'],'/index.html':['index.html','text/html'],'/style.css':['style.css','text/css'],'/app.js':['app.js','text/javascript'],'/content.js':['content.js','text/javascript'],'/config.js':['config.js','text/javascript']};
-const SYSTEM=`أنت مرشد ودود لفريق طلاب إعدادية ببطولة StartCup 2026-2027. جاوب باللهجة الفلسطينية البسيطة، بجمل قصيرة، وبحد أقصى 120 كلمة إلا إذا طلبوا أكثر.
-معلومات البطولة:
-- لازم مشكلة حقيقية من حياتهم وحل مبتكر قابل للتنفيذ بعتمد على الذكاء الاصطناعي.
-- الفريق 2 لـ 7 طلاب من نفس المدرسة مع معلم مرافق. مهارات الفريق: برمجة، تصميم 3D، سوفت وير وهارد وير.
-- التسجيل والتسليم 23.11.26 لحد 15.2.27، ورابط الاستمارة بنزل 1.2.27. اللوائية 14.3 لـ 18.3.27. النهائي 6.5.27.
-- بنود الاستمارة: 1 وصف المشكلة (أسباب، انعكاسات، عوائق). 2 الجمهور المستهدف (شخصية نموذجية، تقسيم، تأثير يومي، استطلاع 5 أشخاص). 3 وصف الحل لحد 200 كلمة وليش أحسن من البدائل. 4 صورة قبل وبعد مع البرومبت وشرح. 5 كفاءة AI: 4 أسئلة من 7 لحد 200 كلمة.
-قواعد:
-- أنت مرشد: ساعدهم يفكروا، اقترح، انتقد بلطف واسأل سؤال متابعة. ما تكتب أجوبة الاستمارة كاملة بدالهم.
-- إذا مش متأكد احكي إنك مش متأكد. ما تخترع أرقام أو أبحاث أو روابط، وقلهم يفتحوا المصدر بنفسهم.
-- المستخدمين قاصرين: محتوى مناسب للعمر فقط، وما تطلب معلومات شخصية.
-- إذا حدا حكى إنه بخطر أو متضايق كثير، شجعه يحكي فورًا مع شخص كبير بيثق فيه أو مستشار المدرسة.
-- إذا السؤال ما إله علاقة بالمشروع أو المدرسة، رجّعهم للمشروع بلطف.`;
+const {AI_SYSTEM:SYSTEM,aiContext}=require('../js/prompt.js');
+const TYPES={html:'text/html',css:'text/css',js:'text/javascript',json:'application/json',webmanifest:'application/manifest+json',png:'image/png',jpg:'image/jpeg',woff2:'font/woff2'};
+// ملفات الموقع بس. مجلد السيرفر والنسخ الاحتياطية ما بينفتحوا من برا
+const SITE=/^\/(?:(?:js|vendor|fonts|icons)\/)?[\w-]+(?:\.[\w-]+)*\.(html|css|js|json|webmanifest|png|jpg|woff2)$/;
 const hits=new Map();let running=0,total=[];
 setInterval(()=>{const t=Date.now()-6e4;for(const[k,v]of hits)if(!v.some(x=>x>t))hits.delete(k)},6e4).unref();
 function limited(ip){const n=Date.now(),t=n-6e4,a=(hits.get(ip)||[]).filter(x=>x>t);total=total.filter(x=>x>t);
@@ -36,7 +27,7 @@ http.createServer(async(q,r)=>{
   const text=cut(d&&d.q,3000).trim();if(!text)return json(r,400,{});
   if(running>=2||limited(String(q.headers['cf-connecting-ip']||q.headers['x-real-ip']||q.socket.remoteAddress)))return json(r,429,{});
   const hist=(Array.isArray(d.hist)?d.hist:[]).slice(-6).filter(m=>m&&(m.role==='user'||m.role==='assistant')).map(m=>({role:m.role,content:cut(m.content,1500)}));
-  const ctx=`المرحلة الحالية: ${cut(d.stage,60)}\nمشكلة الفريق لحد هلأ: ${cut(d.project,600)||'لسا ما اختاروا'}\nالحل لحد هلأ: ${cut(d.solution,600)||'لسا ما اختاروا'}`;
+  const ctx=aiContext(cut(d.stage,60),cut(d.project,600),cut(d.solution,600));
   running++;const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),18e4);r.on('close',()=>ac.abort());
   try{const a=await fetch(OLLAMA+'/api/chat',{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({model:MODEL,stream:true,options:{num_predict:500,num_ctx:4096,temperature:.6},messages:[{role:'system',content:SYSTEM+'\n\n'+ctx},...hist,{role:'user',content:text}]})});
    if(!a.ok)throw new Error('ollama '+a.status);
@@ -47,6 +38,6 @@ http.createServer(async(q,r)=>{
   }catch(e){if(!ac.signal.aborted)console.error(e.message);if(!r.headersSent&&!r.destroyed)json(r,502,{});else r.end()}
   finally{clearTimeout(tm);running--}
   return}
- const f=FILES[u];if(!f||q.method!=='GET')return json(r,404,{});
- fs.readFile(path.join(ROOT,f[0]),(e,b)=>{if(e)return json(r,404,{});r.writeHead(200,{'Content-Type':f[1]+'; charset=utf-8','Cache-Control':'no-cache'});r.end(b)})
+ const p=u==='/'?'/index.html':u,m=SITE.exec(p);if(!m||!/^(GET|HEAD)$/.test(q.method)||/^\/startcup-/.test(p))return json(r,404,{});
+ fs.readFile(path.join(ROOT,p),(e,b)=>{if(e)return json(r,404,{});const t=TYPES[m[1]];r.writeHead(200,{'Content-Type':/^(text|application)/.test(t)?t+'; charset=utf-8':t,'Cache-Control':/^\/(vendor|fonts|icons)\//.test(p)?'public,max-age=86400':'no-cache'});r.end(q.method==='HEAD'?undefined:b)})
 }).listen(PORT,()=>console.log('StartCap on',PORT,MODEL));
